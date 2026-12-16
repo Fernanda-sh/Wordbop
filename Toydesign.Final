@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WORD BOP! — Interactive Children's Learning Toy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Bangers&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --wall-bg: #eef1f6;
+      --board-blue: #385cc2;
+      --board-blue-dark: #254196;
+      --bumper-red: #f0483e;
+      --bumper-red-dark: #c92d24;
+      --bubble-charcoal: #262629;
+      --bubble-rim: #171719;
+      --led-white: #f8fafc;
+      --led-green: #4ade80;
+      --led-red: #f87171;
+      --screen-bg: #d9e1f8;
+      --screen-border: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 50% 35%, #ffffff 0%, #eaedf4 65%, #dde2ec 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* Subtle Wall Molding Detail at Top for Prototype Authenticity */
+    .wall-trim {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 14px;
+      background: linear-gradient(180deg, #ffffff 0%, #e2e6ef 75%, #cbd2e0 100%);
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Main Toy Stage Wrapper */
+    .toy-wrapper {
+      position: relative;
+      z-index: 2;
+      width: min(94vw, 660px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px auto 14px;
+      filter: drop-shadow(0 20px 30px rgba(20, 30, 60, 0.22));
+    }
+
+    /* Top Category & Mode Navigation Bar */
+    .top-nav-bar {
+      position: relative;
+      z-index: 15;
+      width: min(95vw, 720px);
+      margin: 18px auto 6px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .tab-group {
+      display: inline-flex;
+      align-items: center;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: #334155;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .tab-btn.active {
+      background: #385cc2;
+      color: #ffffff;
+      box-shadow: 0 2px 5px rgba(37, 65, 150, 0.35);
+    }
+
+    .tab-btn.mode-tab.active {
+      background: #16a34a;
+      color: #ffffff;
+      box-shadow: 0 2px 5px rgba(22, 163, 74, 0.35);
+    }
+
+    .top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-action-btn {
+      background: #ffffff;
+      color: #1e293b;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #cbd5e1;
+      transition: transform 0.08s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .mini-action-btn:hover {
+      background: #f8fafc;
+    }
+
+    .mini-action-btn:active {
+      transform: translateY(1.5px);
+      box-shadow: 0 0 0 #cbd5e1;
+    }
+
+    /* Octagonal Physical Board Layer */
+    .board-svg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Interactive Overlay Layer matching exact board coordinates */
+    .interactive-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+    }
+
+    /* Top Red LED Countdown Timer Box */
+    .timer-housing {
+      position: absolute;
+      top: 12.6%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 10.6%;
+      height: 7.2%;
+      background: #232326;
+      border: 2.5px solid #141416;
+      border-radius: 10px;
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.85),
+        0 3px 0 rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 8;
+    }
+
+    .timer-housing svg {
+      width: 82%;
+      height: 82%;
+      display: block;
+    }
+
+    /* 14 Circular Dot-Matrix LED Letter Bubbles */
+    .letter-bubble {
+      position: absolute;
+      width: 13.4%;
+      aspect-ratio: 1 / 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #343439 0%, #232327 62%, #161619 100%);
+      border: 3px solid #141417;
+      box-shadow:
+        0 5px 0 #121629,
+        0 9px 15px rgba(0, 0, 0, 0.34),
+        inset 0 2px 4px rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease, border-color 0.2s ease;
+      z-index: 10;
+      touch-action: manipulation;
+    }
+
+    .letter-bubble:hover {
+      transform: translate(-50%, -50%) scale(1.05);
+    }
+
+    .letter-bubble:active,
+    .letter-bubble.bopped {
+      transform: translate(-50%, -46%) scale(0.92);
+      box-shadow:
+        0 2px 0 #121629,
+        0 4px 8px rgba(0, 0, 0, 0.3),
+        inset 0 3px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Target Hint Glow in Learn & Explore Mode */
+    .letter-bubble.hint-active {
+      border-color: #4ade80;
+      box-shadow:
+        0 6px 0 #14532d,
+        0 0 20px rgba(74, 222, 128, 0.85),
+        inset 0 0 12px rgba(74, 222, 128, 0.35);
+      animation: pulseHint 1.15s infinite ease-in-out;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.07); }
+    }
+
+    /* Correct Hit Flash */
+    .letter-bubble.hit-correct {
+      border-color: #86efac;
+      box-shadow:
+        0 4px 0 #14532d,
+        0 0 26px rgba(74, 222, 128, 1);
+    }
+
+    /* Wrong Hit Shake */
+    .letter-bubble.hit-wrong {
+      border-color: #f87171;
+      box-shadow:
+        0 4px 0 #7f1d1d,
+        0 0 22px rgba(248, 113, 113, 0.95);
+      animation: bubbleShake 0.34s ease;
+    }
+
+    @keyframes bubbleShake {
+      0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+      25% { transform: translate(-56%, -50%) rotate(-7deg); }
+      50% { transform: translate(-44%, -50%) rotate(7deg); }
+      75% { transform: translate(-53%, -50%) rotate(-4deg); }
+    }
+
+    .letter-bubble svg {
+      width: 64%;
+      height: 64%;
+      pointer-events: none;
+      filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.45));
+      transition: filter 0.15s ease;
+    }
+
+    .letter-bubble.hint-active svg,
+    .letter-bubble.hit-correct svg {
+      filter: drop-shadow(0 0 7px rgba(74, 222, 128, 0.9));
+    }
+
+    .letter-bubble.hit-wrong svg {
+      filter: drop-shadow(0 0 7px rgba(248, 113, 113, 0.9));
+    }
+
+    /* Central Dark Charcoal Touchscreen Display (Compact inside inner explosion rectangle) */
+    .center-touchscreen {
+      position: absolute;
+      top: 49.5%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 24.4%;
+      height: 15.6%;
+      background: #1e1e21;
+      border: 2.5px solid #0e0e10;
+      border-radius: 10px;
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.8),
+        0 4px 10px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 4px;
+      overflow: hidden;
+      z-index: 12;
+      touch-action: pan-y;
+    }
+
+    .screen-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .dot-title-svg {
+      width: 94%;
+      height: clamp(13px, 2.7vw, 18px);
+      display: block;
+      margin: 0 auto 2px;
+    }
+
+    .dot-title-svg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .screen-subtitle {
+      font-size: clamp(0.42rem, 1.15vw, 0.54rem);
+      font-weight: 500;
+      color: #e2e8f0;
+      line-height: 1.02;
+      margin: 0;
+      letter-spacing: 0.01em;
+    }
+
+    .carousel-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .nav-arrow {
+      background: transparent;
+      border: none;
+      color: #f8fafc;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: clamp(0.72rem, 1.9vw, 0.95rem);
+      width: 16px;
+      height: 22px;
+      min-width: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      opacity: 0.9;
+      transition: transform 0.08s ease, opacity 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-arrow:hover {
+      opacity: 1;
+      color: #4ade80;
+      transform: scale(1.14);
+    }
+
+    .nav-arrow:active {
+      transform: scale(0.92);
+    }
+
+    .center-card-btn {
+      flex: 1;
+      height: 100%;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 1px;
+      transition: transform 0.12s ease;
+    }
+
+    .center-card-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .center-card-btn:active {
+      transform: scale(0.96);
+    }
+
+    .illustration-box {
+      width: clamp(38px, 9.8vw, 68px);
+      height: clamp(24px, 6.2vw, 44px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .illustration-box svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .option-label {
+      font-size: clamp(0.4rem, 1.08vw, 0.52rem);
+      font-weight: 500;
+      color: #cbd5e1;
+      line-height: 1.02;
+      margin-top: 1px;
+    }
+
+    /* Dot-matrix word display inside Center Touchscreen */
+    .word-dot-row {
+      width: 92%;
+      height: 33%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .word-dot-row svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Confetti Canvas inside Center Screen */
+    #screenConfetti {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .helper-hint {
+      width: 100%;
+      text-align: center;
+      font-size: 0.76rem;
+      color: #64748b;
+      margin: 0 auto 12px;
+      padding: 0 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wall-trim" aria-hidden="true"></div>
+
+  <!-- Top Category & Mode Tabs + Quick Controls -->
+  <header class="top-nav-bar" aria-label="WORD BOP Navigation">
+    <div class="tab-group" role="tablist" aria-label="Categories">
+      <button type="button" class="tab-btn cat-tab active" data-cat="0">🐾 Animals</button>
+      <button type="button" class="tab-btn cat-tab" data-cat="1">🚌 Transportation</button>
+      <button type="button" class="tab-btn cat-tab" data-cat="2">🍍 Fruits</button>
+    </div>
+
+    <div class="tab-group" role="tablist" aria-label="Game Modes">
+      <button type="button" class="tab-btn mode-tab active" data-mode="0">🔍 Learn &amp; Explore</button>
+      <button type="button" class="tab-btn mode-tab" data-mode="1">⏰ Beat the Clock!</button>
+      <button type="button" class="tab-btn mode-tab" data-mode="2">🧩 Fill in the Blank</button>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" class="mini-action-btn" id="homeBtn" title="Return to HI FRIEND! screen">🏠 Home</button>
+      <button type="button" class="mini-action-btn" id="soundToggleBtn" title="Toggle Voice and Sound">🔊 Sound: ON</button>
+      <button type="button" class="mini-action-btn" id="speakWordBtn" title="Hear current word">🗣️ Speak</button>
+    </div>
+  </header>
+
+  <main class="toy-wrapper" id="toyConsole" aria-label="WORD BOP Interactive Toy">
+    <!-- Physical Octagonal Comic-Book Board SVG (Matching PDF layout cleanly with no bottom domes) -->
+    <svg class="board-svg-layer" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Halftone dot pattern for comic-book blue surface -->
+        <pattern id="halftonePattern" width="14" height="14" patternUnits="userSpaceOnUse">
+          <circle cx="3.5" cy="3.5" r="2" fill="#2746a3" opacity="0.55" />
+          <circle cx="10.5" cy="10.5" r="2" fill="#2746a3" opacity="0.55" />
+        </pattern>
+
+        <!-- Red foam bumper shading -->
+        <linearGradient id="bumperRedGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ff695e" />
+          <stop offset="48%" stop-color="#ee3e34" />
+          <stop offset="100%" stop-color="#b81f17" />
+        </linearGradient>
+
+        <!-- Drop shadow so foam bumpers sit cleanly on top of the white frame -->
+        <filter id="bumperShadow" x="-12%" y="-12%" width="124%" height="124%">
+          <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#0f172a" flood-opacity="0.32" />
+        </filter>
+      </defs>
+
+      <!-- Outer White Trim Octagon -->
+      <polygon
+        points="335,52 665,52 925,305 925,695 665,948 335,948 75,695 75,305"
+        fill="#f8fafc"
+        stroke="#cbd5e1"
+        stroke-width="6"
+        stroke-linejoin="round"
+      />
+
+      <!-- Inner Royal Blue Comic Board Octagon -->
+      <polygon
+        points="346,74 654,74 902,316 902,684 654,926 346,926 98,684 98,316"
+        fill="#3e64cc"
+      />
+      <polygon
+        points="346,74 654,74 902,316 902,684 654,926 346,926 98,684 98,316"
+        fill="url(#halftonePattern)"
+      />
+
+      <!-- Subtle grid lines matching the physical board texture -->
+      <g stroke="#557ce0" stroke-width="1" opacity="0.28">
+        <line x1="200" y1="74" x2="200" y2="926" />
+        <line x1="350" y1="74" x2="350" y2="926" />
+        <line x1="500" y1="74" x2="500" y2="926" />
+        <line x1="650" y1="74" x2="650" y2="926" />
+        <line x1="800" y1="74" x2="800" y2="926" />
+        <line x1="98" y1="220" x2="902" y2="220" />
+        <line x1="98" y1="370" x2="902" y2="370" />
+        <line x1="98" y1="520" x2="902" y2="520" />
+        <line x1="98" y1="670" x2="902" y2="670" />
+        <line x1="98" y1="820" x2="902" y2="820" />
+      </g>
+
+      <!-- COMIC ACCENT 1: Top-Left "BOOM!" Explosion (between L and A) -->
+      <g transform="translate(222, 232) rotate(-28)">
+        <polygon
+          points="0,-42 14,-22 44,-34 28,-10 56,0 28,12 42,36 14,22 0,44 -14,22 -44,36 -28,12 -56,0 -28,-10 -44,-34 -14,-22"
+          fill="#facc15"
+          stroke="#111827"
+          stroke-width="3"
+        />
+        <text
+          x="0"
+          y="8"
+          text-anchor="middle"
+          font-family="'Bangers', Impact, sans-serif"
+          font-size="27"
+          letter-spacing="1.5"
+          fill="#dc2626"
+          stroke="#111827"
+          stroke-width="1.2"
+        >BOOM!</text>
+      </g>
+
+      <!-- COMIC ACCENT 2: Top-Right Speed Starburst Lines & Red Stars (between G and S) -->
+      <g transform="translate(742, 238)">
+        <polygon points="-25,18 28,-38 14,-10" fill="#fde047" stroke="#111827" stroke-width="2" />
+        <polygon points="-15,28 52,-18 22,5" fill="#fde047" stroke="#111827" stroke-width="2" />
+        <polygon points="-22,22 36,-4 10,8" fill="#38bdf8" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-32,-16 -28,-8 -20,-8 -26,-3 -24,5 -32,0 -40,5 -38,-3 -44,-8 -36,-8" fill="#ef4444" stroke="#111827" stroke-width="1.5" />
+        <polygon points="36,24 40,32 48,32 42,37 44,45 36,40 28,45 30,37 24,32 32,32" fill="#ef4444" stroke="#111827" stroke-width="1.5" />
+      </g>
+
+      <!-- COMIC ACCENT 3: Mid-Left Yellow Lightning Bolt (between L and E) -->
+      <g transform="translate(148, 500) rotate(8)">
+        <polygon
+          points="-8,-46 22,-46 4,-8 26,-8 -14,50 -2,8 -22,8"
+          fill="#facc15"
+          stroke="#111827"
+          stroke-width="3"
+          stroke-linejoin="round"
+        />
+      </g>
+
+      <!-- COMIC ACCENT 4: Mid-Right "BANG" Explosion (below C, right of O) -->
+      <g transform="translate(848, 500) rotate(6)">
+        <polygon
+          points="0,-38 12,-18 38,-28 24,-8 48,2 24,12 36,32 12,20 0,38 -12,20 -36,32 -24,12 -48,2 -24,-8 -38,-28 -12,-18"
+          fill="#f97316"
+          stroke="#111827"
+          stroke-width="2.5"
+        />
+        <polygon
+          points="0,-26 8,-12 26,-18 16,-5 32,2 16,8 24,22 8,14 0,26 -8,14 -24,22 -16,8 -32,2 -16,-5 -26,-18 -8,-12"
+          fill="#fde047"
+        />
+        <text
+          x="0"
+          y="7"
+          text-anchor="middle"
+          font-family="'Bangers', Impact, sans-serif"
+          font-size="22"
+          letter-spacing="1"
+          fill="#dc2626"
+          stroke="#111827"
+          stroke-width="1"
+        >BANG</text>
+      </g>
+
+      <!-- COMIC ACCENT 5: Bottom-Left "BAM!" Explosion (between E and F) -->
+      <g transform="translate(232, 768) rotate(32)">
+        <polygon
+          points="0,-38 14,-18 42,-28 26,-6 50,4 24,14 36,34 12,20 0,40 -14,20 -38,34 -24,14 -50,4 -26,-6 -42,-28 -14,-18"
+          fill="#fb923c"
+          stroke="#111827"
+          stroke-width="2.5"
+        />
+        <text
+          x="0"
+          y="8"
+          text-anchor="middle"
+          font-family="'Bangers', Impact, sans-serif"
+          font-size="24"
+          letter-spacing="1"
+          fill="#fef08a"
+          stroke="#111827"
+          stroke-width="1.2"
+        >BAM!</text>
+      </g>
+
+      <!-- COMIC ACCENT 6: Bottom-Right White Spark Flash (below I, left of M) -->
+      <g transform="translate(742, 755)">
+        <polygon points="-25,18 15,-28 5,-2 38,-14 12,8 28,28 2,14 -14,32 -8,12" fill="#ffffff" stroke="#111827" stroke-width="2" />
+        <polygon points="28,-26 31,-19 38,-19 32,-15 34,-8 28,-12 22,-8 24,-15 18,-19 25,-19" fill="#fde047" />
+        <polygon points="12,34 15,41 22,41 16,45 18,52 12,48 6,52 8,45 2,41 9,41" fill="#fde047" />
+      </g>
+
+      <!-- COMIC ACCENT 7: Bottom-Center Red/Yellow Star Burst (between F and D) -->
+      <g transform="translate(465, 855) rotate(-12)">
+        <polygon
+          points="0,-54 14,-20 48,-26 24,2 44,34 10,20 -8,52 -16,18 -48,22 -22,-4 -42,-34 -10,-18"
+          fill="#fde047"
+          stroke="#111827"
+          stroke-width="2.8"
+          stroke-linejoin="round"
+        />
+        <polygon
+          points="0,-32 9,-12 30,-16 14,1 26,20 6,12 -5,32 -10,11 -30,14 -14,-2 -26,-20 -6,-11"
+          fill="#ef4444"
+        />
+      </g>
+
+      <!-- 8 RED FOAM CORNER BUMPERS FLUSH WITH ALL 8 OCTAGON CORNERS (4 Top, 4 Bottom) -->
+      <g filter="url(#bumperShadow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- 1. Top-Left Corner Bumper -->
+        <path
+          d="M 192,190 L 315,70 Q 332,54 356,54 L 395,54"
+          stroke="url(#bumperRedGrad)"
+          stroke-width="28"
+        />
+        <path
+          d="M 196,184 L 315,68 Q 332,53 356,53 L 391,53"
+          stroke="#ff968f"
+          stroke-width="5"
+          opacity="0.55"
+        />
+
+        <!-- 2. Top-Right Corner Bumper -->
+        <path
+          d="M 605,54 L 644,54 Q 668,54 685,70 L 808,190"
+          stroke="url(#bumperRedGrad)"
+          stroke-width="28"
+        />
+        <path
+          d="M 609,53 L 644,53 Q 668,53 685,68 L 804,184"
+          stroke="#ff968f"
+          stroke-width="5"
+          opacity="0.55"
+        />
+
+        <!-- 3. Upper-Left Side Corner Bumper -->
+        <path
+          d="M 122,258 L 88,292 Q 74,306 74,328 L 74,435"
+          stroke="url(#bumperRedGrad)"
+          stroke-width="26"
+        />
+        <path
+          d="M 119,255 L 86,288 Q 72,302 72,326 L 72,431"
+          stroke="#ff968f"
+          stroke-width="4.5"
+          opacity="0.5"
+        />
+
+        <!-- 4. Upper-Right Side Corner Bumper -->
+        <path
+          d="M 878,258 L 912,292 Q 926,306 926,328 L 926,435"
+          stroke="url(#bumperRedGrad)"
+          stroke-width="26"
+        />
+        <path
+          d="M 881,255 L 914,288 Q 928,302 928,326 L 928,431"
+          stroke="#ff968f"
+          stroke-width="4.5"
+          opacity="0.5"
+        />
+
+        <!-- 5. Lower-Left Side Corner Bumper (Mirrors #3) -->
+        <path
+          d="M 74,565 L 74,672 Q 74,694 88,708 L 122,742"
+          stroke="url(#bumperRedGrad)"
+          stroke-width="26"
+        />
+        <path
+          d="M 72,569 L 72,672 Q 72,693 86,706 L 119,739"
+          stroke="#ff968f"
+          stroke-width="4.5"
+          opacity="0.45"
+        />
+
+        <!-- 6. Lower-Right Side Corner Bumper (Mirrors #4) -->
+        <path
+          d="M 926,565 L 926,672 Q 926,694 912,708 L 878,742"
+          stroke="url(#bumperRedGrad)"
+          stroke-width="26"
+        />
+        <path
+          d="M 928,569 L 928,672 Q 928,693 914,706 L 881,739"
+          stroke="#ff968f"
+          stroke-width="4.5"
+          opacity="0.45"
+        />
+
+        <!-- 7. Bottom-Left Corner Bumper (Mirrors #1) -->
+        <path
+          d="M 192,810 L 315,930 Q 332,946 356,946 L 395,946"
+          stroke="url(#bumperRedGrad)"
+          stroke-width="28"
+        />
+        <path
+          d="M 196,814 L 315,932 Q 332,947 356,947 L 391,947"
+          stroke="#ff968f"
+          stroke-width="4.5"
+          opacity="0.45"
+        />
+
+        <!-- 8. Bottom-Right Corner Bumper (Mirrors #2) -->
+        <path
+          d="M 605,946 L 644,946 Q 668,946 685,930 L 808,810"
+          stroke="url(#bumperRedGrad)"
+          stroke-width="28"
+        />
+        <path
+          d="M 609,947 L 644,947 Q 668,947 685,932 L 804,814"
+          stroke="#ff968f"
+          stroke-width="4.5"
+          opacity="0.45"
+        />
+      </g>
+    </svg>
+
+    <!-- Interactive HTML Overlay Layer -->
+    <div class="interactive-layer">
+      <!-- Top Red Dot-Matrix LED Timer -->
+      <div class="timer-housing" id="timerHousing" title="Countdown Timer">
+        <svg id="timerSvg" viewBox="0 0 64 36" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <!-- 14 Outer Dot-Matrix LED Letter Bubbles -->
+      <div id="bubblesContainer"></div>
+
+      <!-- Central Dark Charcoal Touchscreen Display -->
+      <section class="center-touchscreen" id="centerScreen" aria-live="polite">
+        <canvas id="screenConfetti"></canvas>
+        <div class="screen-content" id="screenContent"></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="helper-hint">Tap the glowing LED letter bubbles (or type A–Z) • Use top tabs or &lt; &gt; arrows on the center screen</div>
+
+  <script>
+    /**
+     * WORD BOP! — Interactive Children's Learning Toy
+     * Matches the exact 14-bubble octagonal PDF layout, dark charcoal dot-matrix
+     * center touchscreen screens, and friendly child-like voice pronunciation.
+     */
+
+    // =========================================================================
+    // 1. 5x7 DOT-MATRIX FONT & DIGIT TABLES FOR LED BUBBLES, TIMER & SCREEN
+    // =========================================================================
+    const DOT_FONT_5X7 = {
+      A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+      B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+      C: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'],
+      D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
+      E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+      F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
+      G: ['01111', '10000', '10000', '10111', '10001', '10001', '01111'],
+      H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+      I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
+      J: ['00111', '00010', '00010', '00010', '10010', '10010', '01100'],
+      K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
+      L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+      M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+      N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+      O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+      P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+      Q: ['01110', '10001', '10001', '10001', '10101', '10010', '01101'],
+      R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+      S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+      T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+      U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
+      V: ['10001', '10001', '10001', '10001', '10001', '01010', '00100'],
+      W: ['10001', '10001', '10001', '10101', '10101', '11011', '10001'],
+      X: ['10001', '10001', '01010', '00100', '01010', '10001', '10001'],
+      Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+      Z: ['11111', '00001', '00010', '00100', '01000', '10000', '11111'],
+      '!': ['00100', '00100', '00100', '00100', '00100', '00000', '00100'],
+      '_': ['00000', '00000', '00000', '00000', '00000', '00000', '11111'],
+      ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000']
+    };
+
+    const DOT_DIGITS_5X7 = {
+      '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
+      '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+      '2': ['01110', '10001', '00001', '00110', '01000', '10000', '11111'],
+      '3': ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+      '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+      '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+      '6': ['01110', '10000', '10000', '11110', '10001', '10001', '01110'],
+      '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+      '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+      '9': ['01110', '10001', '10001', '01111', '00001', '00001', '01110'],
+      ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000']
+    };
+
+    // =========================================================================
+    // 2. EXACT BUBBLE COORDINATES AROUND THE CENTRAL SCREEN (FROM PDF)
+    // =========================================================================
+    const BUBBLE_POSITIONS = [
+      { id: 0,  x: 37.8, y: 17.6, defaultLetter: 'A' }, // Top-left
+      { id: 1,  x: 62.2, y: 17.6, defaultLetter: 'G' }, // Top-right
+      { id: 2,  x: 33.2, y: 33.2, defaultLetter: 'H' }, // Upper-inner-left
+      { id: 3,  x: 50.0, y: 29.6, defaultLetter: 'P' }, // Upper-inner-center
+      { id: 4,  x: 66.8, y: 33.2, defaultLetter: 'S' }, // Upper-inner-right
+      { id: 5,  x: 19.6, y: 38.4, defaultLetter: 'L' }, // Outer-mid-left
+      { id: 6,  x: 80.4, y: 38.4, defaultLetter: 'C' }, // Outer-mid-right
+      { id: 7,  x: 28.4, y: 49.5, defaultLetter: 'R' }, // Middle-inner-left
+      { id: 8,  x: 71.6, y: 49.5, defaultLetter: 'O' }, // Middle-inner-right
+      { id: 9,  x: 19.6, y: 61.0, defaultLetter: 'E' }, // Lower-outer-left
+      { id: 10, x: 80.4, y: 61.0, defaultLetter: 'M' }, // Lower-outer-right
+      { id: 11, x: 33.2, y: 66.2, defaultLetter: 'V' }, // Lower-inner-left
+      { id: 12, x: 50.0, y: 69.8, defaultLetter: 'T' }, // Lower-inner-center
+      { id: 13, x: 66.8, y: 66.2, defaultLetter: 'I' }, // Lower-inner-right
+      { id: 14, x: 37.8, y: 82.2, defaultLetter: 'F' }, // Bottom-left
+      { id: 15, x: 62.2, y: 82.2, defaultLetter: 'D' }  // Bottom-right
+    ];
+
+    // =========================================================================
+    // 3. CUTE VECTOR ILLUSTRATIONS & WORD BANK FOR ALL 3 CATEGORIES
+    // =========================================================================
+    const ILLUSTRATIONS = {
+      // Category 1: Animals (puppy, kitten, bunny matching PDF top-right card 1)
+      animalsCat: `
+        <svg viewBox="0 0 130 76">
+          <!-- Cute White Kitten (Left) -->
+          <g transform="translate(8, 12)">
+            <polygon points="10,22 14,4 26,15" fill="#f8fafc" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
+            <polygon points="48,22 44,4 32,15" fill="#f8fafc" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/>
+            <ellipse cx="29" cy="33" rx="21" ry="18" fill="#f8fafc" stroke="#111827" stroke-width="2.5"/>
+            <circle cx="21" cy="32" r="2.8" fill="#0f172a"/>
+            <circle cx="37" cy="32" r="2.8" fill="#0f172a"/>
+            <polygon points="26,37 32,37 29,41" fill="#fb7185"/>
+            <path d="M24,43 Q29,47 34,43" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <!-- Cute Golden Puppy (Center) -->
+          <g transform="translate(46, 16)">
+            <ellipse cx="8" cy="28" rx="7" ry="14" transform="rotate(14 8 28)" fill="#b45309" stroke="#111827" stroke-width="2.5"/>
+            <ellipse cx="46" cy="28" rx="7" ry="14" transform="rotate(-14 46 28)" fill="#b45309" stroke="#111827" stroke-width="2.5"/>
+            <ellipse cx="27" cy="29" rx="19" ry="17" fill="#fde68a" stroke="#111827" stroke-width="2.5"/>
+            <circle cx="20" cy="27" r="2.8" fill="#0f172a"/>
+            <circle cx="34" cy="27" r="2.8" fill="#0f172a"/>
+            <ellipse cx="27" cy="34" rx="4" ry="2.8" fill="#1e293b"/>
+            <path d="M22,39 Q27,43 32,39" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <!-- Cute Bunny (Right) -->
+          <g transform="translate(84, 6)">
+            <ellipse cx="16" cy="16" rx="5" ry="14" transform="rotate(-10 16 16)" fill="#e2e8f0" stroke="#111827" stroke-width="2.2"/>
+            <ellipse cx="30" cy="16" rx="5" ry="14" transform="rotate(10 30 16)" fill="#e2e8f0" stroke="#111827" stroke-width="2.2"/>
+            <circle cx="23" cy="38" r="16" fill="#f1f5f9" stroke="#111827" stroke-width="2.5"/>
+            <circle cx="17" cy="36" r="2.4" fill="#0f172a"/>
+            <circle cx="29" cy="36" r="2.4" fill="#0f172a"/>
+            <circle cx="23" cy="41" r="2.4" fill="#f472b6"/>
+          </g>
+        </svg>`,
+
+      // Category 2: Transportation (plane, bus, red car matching PDF top-right card 2)
+      transportCat: `
+        <svg viewBox="0 0 130 76">
+          <!-- Sunburst backdrop -->
+          <circle cx="65" cy="40" r="26" fill="#fb923c" opacity="0.85"/>
+          <!-- Small Blue Airplane at top -->
+          <path d="M46,20 L80,15 L85,20 L52,25 Z" fill="#38bdf8" stroke="#111827" stroke-width="2"/>
+          <!-- Yellow Bus (Left) -->
+          <rect x="14" y="32" width="48" height="24" rx="5" fill="#facc15" stroke="#111827" stroke-width="2.4"/>
+          <rect x="20" y="36" width="10" height="8" rx="1.5" fill="#bae6fd" stroke="#111827" stroke-width="1.5"/>
+          <rect x="34" y="36" width="10" height="8" rx="1.5" fill="#bae6fd" stroke="#111827" stroke-width="1.5"/>
+          <circle cx="24" cy="57" r="6" fill="#1e293b"/>
+          <circle cx="50" cy="57" r="6" fill="#1e293b"/>
+          <!-- Red Car (Right) -->
+          <path d="M66,44 L73,33 L98,33 L105,44 Z" fill="#ef4444" stroke="#111827" stroke-width="2.2"/>
+          <rect x="58" y="43" width="56" height="14" rx="5" fill="#ef4444" stroke="#111827" stroke-width="2.4"/>
+          <circle cx="71" cy="58" r="6" fill="#1e293b"/>
+          <circle cx="101" cy="58" r="6" fill="#1e293b"/>
+        </svg>`,
+
+      // Category 3: Fruits (pineapple, watermelon, banana, grapes matching PDF card 4)
+      fruitsCat: `
+        <svg viewBox="0 0 130 76">
+          <!-- Grapes -->
+          <circle cx="44" cy="36" r="6.5" fill="#9333ea" stroke="#111827" stroke-width="2"/>
+          <circle cx="54" cy="36" r="6.5" fill="#a855f7" stroke="#111827" stroke-width="2"/>
+          <circle cx="49" cy="46" r="6.5" fill="#9333ea" stroke="#111827" stroke-width="2"/>
+          <!-- Pineapple -->
+          <path d="M64,20 L58,7 L65,14 L69,6 L73,14 L80,7 L74,20 Z" fill="#16a34a" stroke="#111827" stroke-width="2"/>
+          <ellipse cx="69" cy="38" rx="13" ry="17" fill="#facc15" stroke="#111827" stroke-width="2.4"/>
+          <!-- Watermelon Slice -->
+          <path d="M56,48 A22,22 0 0,0 100,48 Z" fill="#22c55e" stroke="#111827" stroke-width="2.4"/>
+          <path d="M61,48 A17,17 0 0,0 95,48 Z" fill="#f43f5e"/>
+          <!-- Banana -->
+          <path d="M28,44 Q42,64 66,58 Q48,56 36,40 Z" fill="#fde047" stroke="#111827" stroke-width="2"/>
+        </svg>`,
+
+      // Mode 1: Learn & Explore (open book with magnifying glass matching PDF)
+      modeLearn: `
+        <svg viewBox="0 0 120 72">
+          <path d="M18,20 Q38,14 60,24 Q82,14 102,20 L102,56 Q82,50 60,60 Q38,50 18,56 Z" fill="#fef3c7" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <line x1="60" y1="24" x2="60" y2="60" stroke="#111827" stroke-width="2.4"/>
+          <line x1="26" y1="32" x2="50" y2="34" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="26" y1="41" x2="50" y2="43" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="78" cy="32" r="14" fill="#bae6fd" fill-opacity="0.72" stroke="#111827" stroke-width="2.8"/>
+          <line x1="88" y1="42" x2="102" y2="56" stroke="#b45309" stroke-width="5" stroke-linecap="round"/>
+        </svg>`,
+
+      // Mode 2: Beat the Clock (green/white alarm clock matching PDF)
+      modeClock: `
+        <svg viewBox="0 0 120 72">
+          <circle cx="42" cy="17" r="8.5" fill="#4ade80" stroke="#111827" stroke-width="2.6"/>
+          <circle cx="78" cy="17" r="8.5" fill="#4ade80" stroke="#111827" stroke-width="2.6"/>
+          <line x1="44" y1="56" x2="38" y2="65" stroke="#cbd5e1" stroke-width="3.2" stroke-linecap="round"/>
+          <line x1="76" y1="56" x2="82" y2="65" stroke="#cbd5e1" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="60" cy="38" r="22" fill="#ffffff" stroke="#22c55e" stroke-width="4.5"/>
+          <circle cx="60" cy="38" r="22" fill="none" stroke="#111827" stroke-width="2"/>
+          <polyline points="60,25 60,38 70,43" fill="none" stroke="#111827" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="60" cy="38" r="2.4" fill="#ef4444"/>
+        </svg>`,
+
+      // Individual Word Illustrations (Cute Cat face matching PDF frames)
+      CAT: `
+        <svg viewBox="0 0 100 68">
+          <polygon points="24,26 28,6 42,18" fill="#f8fafc" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <polygon points="76,26 72,6 58,18" fill="#f8fafc" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <ellipse cx="50" cy="38" rx="28" ry="22" fill="#f8fafc" stroke="#111827" stroke-width="2.8"/>
+          <path d="M28,26 Q36,17 43,26" fill="#64748b"/>
+          <path d="M72,26 Q64,17 57,26" fill="#64748b"/>
+          <circle cx="40" cy="37" r="3.4" fill="#0f172a"/>
+          <circle cx="60" cy="37" r="3.4" fill="#0f172a"/>
+          <polygon points="47,43 53,43 50,47" fill="#fb7185"/>
+          <path d="M44,49 Q50,54 56,49" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="15" y1="38" x2="29" y2="40" stroke="#94a3b8" stroke-width="2"/>
+          <line x1="15" y1="45" x2="29" y2="45" stroke="#94a3b8" stroke-width="2"/>
+          <line x1="85" y1="38" x2="71" y2="40" stroke="#94a3b8" stroke-width="2"/>
+          <line x1="85" y1="45" x2="71" y2="45" stroke="#94a3b8" stroke-width="2"/>
+        </svg>`,
+
+      BAT: `
+        <svg viewBox="0 0 100 68">
+          <path d="M14,34 Q28,16 40,28 L50,18 L60,28 Q72,16 86,34 Q72,44 62,38 L50,50 L38,38 Q28,44 14,34 Z" fill="#a855f7" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+          <circle cx="45" cy="32" r="2.6" fill="#fef08a"/>
+          <circle cx="55" cy="32" r="2.6" fill="#fef08a"/>
+        </svg>`,
+
+      HORSE: `
+        <svg viewBox="0 0 100 68">
+          <path d="M36,16 L32,6 L42,14 Z" fill="#92400e" stroke="#111827" stroke-width="2.5"/>
+          <path d="M56,16 L62,6 L50,14 Z" fill="#92400e" stroke="#111827" stroke-width="2.5"/>
+          <path d="M34,20 Q24,32 28,48 L36,44" fill="#451a03"/>
+          <rect x="34" y="16" width="28" height="42" rx="13" fill="#b45309" stroke="#111827" stroke-width="2.8"/>
+          <ellipse cx="48" cy="46" rx="15" ry="12" fill="#fde68a" stroke="#111827" stroke-width="2.4"/>
+          <circle cx="41" cy="28" r="2.8" fill="#0f172a"/>
+          <circle cx="55" cy="28" r="2.8" fill="#0f172a"/>
+        </svg>`,
+
+      DOG: `
+        <svg viewBox="0 0 100 68">
+          <ellipse cx="26" cy="36" rx="9" ry="17" transform="rotate(18 26 36)" fill="#92400e" stroke="#111827" stroke-width="2.8"/>
+          <ellipse cx="74" cy="36" rx="9" ry="17" transform="rotate(-18 74 36)" fill="#92400e" stroke="#111827" stroke-width="2.8"/>
+          <ellipse cx="50" cy="36" rx="25" ry="22" fill="#fcd34d" stroke="#111827" stroke-width="2.8"/>
+          <circle cx="41" cy="33" r="3.2" fill="#0f172a"/>
+          <circle cx="59" cy="33" r="3.2" fill="#0f172a"/>
+          <ellipse cx="50" cy="41" rx="5" ry="3.5" fill="#1e293b"/>
+          <path d="M44,47 Q50,53 56,47" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>`,
+
+      BUS: `
+        <svg viewBox="0 0 100 68">
+          <rect x="12" y="14" width="76" height="34" rx="8" fill="#facc15" stroke="#111827" stroke-width="2.8"/>
+          <rect x="20" y="20" width="13" height="11" rx="2" fill="#bae6fd" stroke="#111827" stroke-width="2"/>
+          <rect x="38" y="20" width="13" height="11" rx="2" fill="#bae6fd" stroke="#111827" stroke-width="2"/>
+          <rect x="56" y="20" width="13" height="11" rx="2" fill="#bae6fd" stroke="#111827" stroke-width="2"/>
+          <rect x="73" y="20" width="9" height="11" rx="2" fill="#bae6fd" stroke="#111827" stroke-width="2"/>
+          <circle cx="28" cy="50" r="8.5" fill="#334155" stroke="#0f172a" stroke-width="2.8"/>
+          <circle cx="72" cy="50" r="8.5" fill="#334155" stroke="#0f172a" stroke-width="2.8"/>
+        </svg>`,
+
+      CAR: `
+        <svg viewBox="0 0 100 68">
+          <path d="M24,32 L34,16 L66,16 L76,32 Z" fill="#ef4444" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <rect x="14" y="30" width="72" height="19" rx="7" fill="#ef4444" stroke="#111827" stroke-width="2.8"/>
+          <polygon points="36,19 48,19 48,30 28,30" fill="#bae6fd"/>
+          <polygon points="52,19 64,19 72,30 52,30" fill="#bae6fd"/>
+          <circle cx="30" cy="50" r="8.5" fill="#1e293b"/>
+          <circle cx="70" cy="50" r="8.5" fill="#1e293b"/>
+        </svg>`,
+
+      PLANE: `
+        <svg viewBox="0 0 100 68">
+          <path d="M16,36 L78,24 Q88,24 88,32 Q88,38 78,40 L22,44 L12,26 L20,26 Z" fill="#f8fafc" stroke="#111827" stroke-width="2.8" stroke-linejoin="round"/>
+          <polygon points="44,32 58,12 66,12 56,31" fill="#3b82f6" stroke="#111827" stroke-width="2.4"/>
+          <polygon points="46,41 60,56 67,56 57,40" fill="#3b82f6" stroke="#111827" stroke-width="2.4"/>
+        </svg>`,
+
+      TRAIN: `
+        <svg viewBox="0 0 100 68">
+          <rect x="24" y="16" width="56" height="32" rx="6" fill="#22c55e" stroke="#111827" stroke-width="2.8"/>
+          <rect x="52" y="10" width="28" height="22" rx="4" fill="#16a34a" stroke="#111827" stroke-width="2.8"/>
+          <rect x="30" y="8" width="9" height="10" fill="#334155" stroke="#111827" stroke-width="2.4"/>
+          <polygon points="24,48 12,48 24,36" fill="#ef4444" stroke="#111827" stroke-width="2.4"/>
+          <circle cx="34" cy="50" r="7.5" fill="#1e293b"/>
+          <circle cx="52" cy="50" r="7.5" fill="#1e293b"/>
+          <circle cx="70" cy="50" r="7.5" fill="#1e293b"/>
+        </svg>`,
+
+      APPLE: `
+        <svg viewBox="0 0 100 68">
+          <path d="M50,18 Q52,8 58,6" fill="none" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/>
+          <ellipse cx="60" cy="12" rx="8" ry="4" transform="rotate(-20 60 12)" fill="#22c55e" stroke="#111827" stroke-width="2"/>
+          <path d="M50,20 C34,14 22,26 24,42 C26,56 38,62 50,58 C62,62 74,56 76,42 C78,26 66,14 50,20 Z" fill="#ef4444" stroke="#111827" stroke-width="2.8"/>
+        </svg>`,
+
+      GRAPE: `
+        <svg viewBox="0 0 100 68">
+          <path d="M50,14 L50,6" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="58" cy="10" rx="8" ry="4" fill="#22c55e" stroke="#111827" stroke-width="2"/>
+          <circle cx="40" cy="24" r="8.5" fill="#9333ea" stroke="#111827" stroke-width="2.4"/>
+          <circle cx="52" cy="24" r="8.5" fill="#a855f7" stroke="#111827" stroke-width="2.4"/>
+          <circle cx="64" cy="24" r="8.5" fill="#9333ea" stroke="#111827" stroke-width="2.4"/>
+          <circle cx="45" cy="36" r="8.5" fill="#a855f7" stroke="#111827" stroke-width="2.4"/>
+          <circle cx="58" cy="36" r="8.5" fill="#9333ea" stroke="#111827" stroke-width="2.4"/>
+          <circle cx="51" cy="49" r="8.5" fill="#a855f7" stroke="#111827" stroke-width="2.4"/>
+        </svg>`,
+
+      MANGO: `
+        <svg viewBox="0 0 100 68">
+          <path d="M54,14 Q58,6 64,6" fill="none" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="64" cy="12" rx="8" ry="3.5" fill="#22c55e" stroke="#111827" stroke-width="2"/>
+          <path d="M52,15 C70,15 76,34 66,48 C56,60 32,60 28,46 C24,34 36,15 52,15 Z" fill="#fb923c" stroke="#111827" stroke-width="2.8"/>
+        </svg>`,
+
+      PEAR: `
+        <svg viewBox="0 0 100 68">
+          <path d="M50,14 L52,6" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="59" cy="10" rx="7" ry="3.5" fill="#16a34a" stroke="#111827" stroke-width="2"/>
+          <path d="M50,14 C58,14 61,24 64,32 C69,40 72,58 50,58 C28,58 31,40 36,32 C39,24 42,14 50,14 Z" fill="#a3e635" stroke="#111827" stroke-width="2.8"/>
+        </svg>`
+    };
+
+    const CATEGORIES = [
+      {
+        id: 'animals',
+        name: 'Animals',
+        icon: ILLUSTRATIONS.animalsCat,
+        words: [
+          { word: 'CAT', art: ILLUSTRATIONS.CAT },
+          { word: 'BAT', art: ILLUSTRATIONS.BAT },
+          { word: 'DOG', art: ILLUSTRATIONS.DOG },
+          { word: 'HORSE', art: ILLUSTRATIONS.HORSE }
+        ]
+      },
+      {
+        id: 'transportation',
+        name: 'Transportation',
+        icon: ILLUSTRATIONS.transportCat,
+        words: [
+          { word: 'BUS', art: ILLUSTRATIONS.BUS },
+          { word: 'CAR', art: ILLUSTRATIONS.CAR },
+          { word: 'PLANE', art: ILLUSTRATIONS.PLANE },
+          { word: 'TRAIN', art: ILLUSTRATIONS.TRAIN }
+        ]
+      },
+      {
+        id: 'fruits',
+        name: 'Fruits',
+        icon: ILLUSTRATIONS.fruitsCat,
+        words: [
+          { word: 'APPLE', art: ILLUSTRATIONS.APPLE },
+          { word: 'GRAPE', art: ILLUSTRATIONS.GRAPE },
+          { word: 'MANGO', art: ILLUSTRATIONS.MANGO },
+          { word: 'PEAR', art: ILLUSTRATIONS.PEAR }
+        ]
+      }
+    ];
+
+    const MODES = [
+      {
+        id: 'learn',
+        name: 'Learn & Explore',
+        icon: ILLUSTRATIONS.modeLearn
+      },
+      {
+        id: 'clock',
+        name: 'Beat the Clock',
+        icon: ILLUSTRATIONS.modeClock
+      },
+      {
+        id: 'blank',
+        name: 'Fill in the Blank',
+        icon: null // Rendered with dot-matrix 'B _ A T' preview matching PDF!
+      }
+    ];
+
+    // =========================================================================
+    // 4. WEB AUDIO SYNTHESIZER & FRIENDLY CHILD-LIKE VOICE ENGINE
+    // =========================================================================
+    class ToyAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.selectedVoice = null;
+
+        if ('speechSynthesis' in window) {
+          this.loadFriendlyVoice();
+          window.speechSynthesis.onvoiceschanged = () => this.loadFriendlyVoice();
+        }
+      }
+
+      loadFriendlyVoice() {
+        if (!('speechSynthesis' in window)) return;
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices || !voices.length) return;
+
+        // Prioritize warm, soothing, natural mom-like female English voices
+        const preferredNames = [
+          'Microsoft Jenny',
+          'Microsoft Aria',
+          'Samantha',
+          'Karen',
+          'Moira',
+          'Victoria',
+          'Google UK English Female',
+          'Google US English',
+          'Tessa',
+          'Female'
+        ];
+
+        for (const pref of preferredNames) {
+          const found = voices.find(
+            (v) => v.lang.startsWith('en') && v.name.toLowerCase().includes(pref.toLowerCase())
+          );
+          if (found) {
+            this.selectedVoice = found;
+            return;
+          }
+        }
+
+        const anyEnglish = voices.find((v) => v.lang.startsWith('en'));
+        if (anyEnglish) this.selectedVoice = anyEnglish;
+      }
+
+      ensureContext() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        return this.ctx;
+      }
+
+      playBop(pitchMultiplier = 1) {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240 * pitchMultiplier, now);
+        osc.frequency.exponentialRampToValueAtTime(620 * pitchMultiplier, now + 0.08);
+
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      }
+
+      playCorrectLetter(stepIndex = 0) {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+
+        const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+        const freq = scale[stepIndex % scale.length];
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.04, now + 0.16);
+
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      }
+
+      playWrongBoing() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(195, now);
+        osc.frequency.linearRampToValueAtTime(130, now + 0.22);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+
+      playWordFanfare() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const start = ctx.currentTime + idx * 0.08;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.2, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.26);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.28);
+        });
+      }
+
+      playTick(urgent = false) {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(urgent ? 920 : 680, now);
+
+        gain.gain.setValueAtTime(urgent ? 0.14 : 0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      }
+
+      playTimeUp() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+
+        const notes = [440, 392, 349.23, 293.66];
+        notes.forEach((freq, idx) => {
+          const start = ctx.currentTime + idx * 0.13;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.2, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.26);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.28);
+        });
+      }
+
+      // Friendly, warm, upbeat mom / preschool teacher voice pronunciation
+      speakChildVoice(text) {
+        if (!this.enabled || !('speechSynthesis' in window)) return;
+        try {
+          if (!this.selectedVoice) this.loadFriendlyVoice();
+          window.speechSynthesis.cancel();
+
+          const utter = new SpeechSynthesisUtterance(text);
+          if (this.selectedVoice) {
+            utter.voice = this.selectedVoice;
+          }
+          utter.pitch = 1.14; // Warm, bright, friendly tone without sounding squeaky
+          utter.rate = 0.98;  // Lively, natural, encouraging pacing
+          utter.volume = 1.0;
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          // Graceful fallback if speech synthesis is restricted
+        }
+      }
+
+      // Speak individual letter clearly (e.g. "C!", "A!", "T!")
+      speakLetter(letter) {
+        const spokenMap = {
+          A: 'Eh!',
+          B: 'Bee!',
+          C: 'See!',
+          D: 'Dee!',
+          E: 'Ee!',
+          F: 'Eff!',
+          G: 'Gee!',
+          H: 'Aitch!',
+          I: 'Eye!',
+          J: 'Jay!',
+          K: 'Kay!',
+          L: 'Ell!',
+          M: 'Em!',
+          N: 'En!',
+          O: 'Oh!',
+          P: 'Pee!',
+          Q: 'Cue!',
+          R: 'Are!',
+          S: 'Ess!',
+          T: 'Tee!',
+          U: 'You!',
+          V: 'Vee!',
+          W: 'Double you!',
+          X: 'Ex!',
+          Y: 'Why!',
+          Z: 'Zee!'
+        };
+        this.speakChildVoice(spokenMap[letter] || `${letter}!`);
+      }
+    }
+
+    const audio = new ToyAudioEngine();
+
+    // =========================================================================
+    // 5. CONFETTI PARTICLE ENGINE (Inside Center Screen, matching bottom-right PDF frame)
+    // =========================================================================
+    const confettiCanvas = document.getElementById('screenConfetti');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function launchConfetti() {
+      const rect = confettiCanvas.getBoundingClientRect();
+      confettiCanvas.width = rect.width || 220;
+      confettiCanvas.height = rect.height || 140;
+
+      const colors = ['#ef4444', '#facc15', '#4ade80', '#38bdf8', '#f472b6', '#c084fc'];
+      confettiParticles = [];
+
+      for (let i = 0; i < 60; i++) {
+        confettiParticles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: Math.random() * confettiCanvas.height * 0.4,
+          vx: (Math.random() - 0.5) * 4.2,
+          vy: (Math.random() - 0.4) * 3.8,
+          size: 3 + Math.random() * 3.5,
+          color: colors[i % colors.length],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          life: 1.0
+        });
+      }
+
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      let alive = false;
+
+      for (const p of confettiParticles) {
+        if (p.life <= 0) continue;
+        alive = true;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.11;
+        p.rot += p.vRot;
+        p.life -= 0.014;
+
+        confettiCtx.save();
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate(p.rot);
+        confettiCtx.globalAlpha = Math.max(0, p.life);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        confettiCtx.restore();
+      }
+
+      if (alive) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // =========================================================================
+    // 6. DOT-MATRIX SVG HELPERS FOR BUBBLES & CENTER SCREEN
+    // =========================================================================
+    function buildDotLetterSvg(letter, color = '#f8fafc') {
+      const grid = DOT_FONT_5X7[letter] || DOT_FONT_5X7['A'];
+      let circles = '';
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 5; c++) {
+          if (grid[r][c] === '1') {
+            const cx = 8 + c * 9;
+            const cy = 6 + r * 9;
+            circles += `<circle cx="${cx}" cy="${cy}" r="3.4" fill="${color}" />`;
+          }
+        }
+      }
+      return `<svg viewBox="0 0 52 66" xmlns="http://www.w3.org/2000/svg">${circles}</svg>`;
+    }
+
+    // Build dot-matrix string SVG (for 'HI FRIEND!' and center screen word letters)
+    function buildDotTextSvg(charsWithColors, dotRadius = 2.6, charSpacing = 36) {
+      const totalWidth = Math.max(1, charsWithColors.length) * charSpacing;
+      let dots = '';
+
+      charsWithColors.forEach((item, idx) => {
+        const ch = item.char.toUpperCase();
+        const color = item.color || '#f8fafc';
+        const grid = DOT_FONT_5X7[ch] || DOT_FONT_5X7[' '];
+        const offsetX = idx * charSpacing + 3;
+
+        for (let r = 0; r < 7; r++) {
+          for (let c = 0; c < 5; c++) {
+            if (grid[r][c] === '1') {
+              const cx = offsetX + c * 5.6;
+              const cy = 4 + r * 5.4;
+              dots += `<circle cx="${cx}" cy="${cy}" r="${dotRadius}" fill="${color}" />`;
+            }
+          }
+        }
+      });
+
+      return `<svg viewBox="0 0 ${totalWidth} 44" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">${dots}</svg>`;
+    }
+
+    const HI_FRIEND_SVG = buildDotTextSvg(
+      'HI FRIEND!'.split('').map((ch) => ({ char: ch, color: '#f8fafc' })),
+      2.1,
+      38
+    );
+
+    function renderTopTimer(valueStr) {
+      const svg = document.getElementById('timerSvg');
+      const chars = String(valueStr).padStart(2, ' ').slice(-2).split('');
+      let dots = '';
+
+      chars.forEach((ch, idx) => {
+        const grid = DOT_DIGITS_5X7[ch];
+        if (!grid) return;
+        const offsetX = idx === 0 ? 5 : 35;
+        for (let r = 0; r < 7; r++) {
+          for (let c = 0; c < 5; c++) {
+            const isOn = grid[r][c] === '1';
+            const cx = offsetX + c * 4.8;
+            const cy = 4 + r * 4.5;
+            dots += `<circle cx="${cx}" cy="${cy}" r="1.75" fill="${isOn ? '#ff3b30' : '#3a1818'}" />`;
+          }
+        }
+      });
+
+      svg.innerHTML = dots;
+    }
+
+    // =========================================================================
+    // 7. GAME STATE & CORE LOGIC
+    // =========================================================================
+    const state = {
+      screen: 'category', // 'category' | 'mode' | 'play' | 'gameover'
+      categoryIndex: 0,
+      modeIndex: 0,
+      wordIndex: 0,
+      currentWordObj: null,
+      letters: [],
+      revealedFlags: [],
+      blankIndices: [],
+      currentStepIndex: 0,
+      wordSolved: false,
+      score: 0,
+      wordsCompleted: 0,
+      timeLeft: 59,
+      timerInterval: null
+    };
+
+    function initBubbles() {
+      const container = document.getElementById('bubblesContainer');
+      container.innerHTML = '';
+
+      BUBBLE_POSITIONS.forEach((pos) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'letter-bubble';
+        btn.id = `bubble-${pos.id}`;
+        btn.style.left = `${pos.x}%`;
+        btn.style.top = `${pos.y}%`;
+        btn.dataset.index = pos.id;
+        btn.setAttribute('aria-label', `Letter ${pos.defaultLetter}`);
+        btn.innerHTML = buildDotLetterSvg(pos.defaultLetter, '#f8fafc');
+
+        btn.addEventListener('click', () => handleBubblePress(pos.id));
+        container.appendChild(btn);
+      });
+
+      state.letters = BUBBLE_POSITIONS.map((b) => b.defaultLetter);
+    }
+
+    // Keep the PDF's iconic ring letters while ensuring every letter of targetWord is present
+    function assignLettersForWord(targetWord) {
+      const baseRing = BUBBLE_POSITIONS.map((b) => b.defaultLetter);
+      const needed = targetWord.split('');
+
+      // Check which letters of targetWord aren't already in baseRing
+      const missingFromRing = needed.filter((ch) => !baseRing.includes(ch));
+      const updated = [...baseRing];
+
+      missingFromRing.forEach((ch) => {
+        // Replace a non-needed letter slot cleanly
+        const replaceIdx = updated.findIndex((existing) => !needed.includes(existing));
+        if (replaceIdx !== -1) {
+          updated[replaceIdx] = ch;
+        }
+      });
+
+      state.letters = updated;
+      updateBubbleVisuals();
+    }
+
+    // Swap a pressed bubble's letter to a fresh one (like the Figma frames)
+    // while ensuring every remaining unrevealed target letter stays on the board
+    function swapBubbleLetter(bubbleIdx, targetWord) {
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+      const oldLetter = state.letters[bubbleIdx];
+      const remainingNeeded = targetWord
+        .split('')
+        .filter((_, idx) => !state.revealedFlags[idx]);
+
+      // Count how many copies of each remaining needed letter are currently on the board
+      const counts = {};
+      state.letters.forEach((ch) => {
+        counts[ch] = (counts[ch] || 0) + 1;
+      });
+
+      // Check if any remaining needed letter would vanish if we replace oldLetter
+      const neededCountForOld = remainingNeeded.filter((ch) => ch === oldLetter).length;
+      const mustKeepOld = neededCountForOld > 0 && (counts[oldLetter] || 0) <= neededCountForOld;
+
+      if (mustKeepOld) {
+        // Move oldLetter to a different bubble that isn't needed so the pressed bubble still changes!
+        const candidateSlots = state.letters
+          .map((ch, idx) => ({ ch, idx }))
+          .filter(
+            (item) =>
+              item.idx !== bubbleIdx &&
+              !remainingNeeded.includes(item.ch)
+          );
+
+        if (candidateSlots.length > 0) {
+          const targetSlot = candidateSlots[Math.floor(Math.random() * candidateSlots.length)].idx;
+          state.letters[targetSlot] = oldLetter;
+        }
+      }
+
+      // Pick a new letter different from oldLetter and not duplicating too many existing ones
+      const pool = alphabet.filter((ch) => ch !== oldLetter && !state.letters.includes(ch));
+      const fallbackPool = alphabet.filter((ch) => ch !== oldLetter);
+      const choices = pool.length > 0 ? pool : fallbackPool;
+      state.letters[bubbleIdx] = choices[Math.floor(Math.random() * choices.length)];
+    }
+
+    function updateBubbleVisuals() {
+      const mode = MODES[state.modeIndex].id;
+      const targetLetter =
+        state.screen === 'play' && !state.wordSolved && state.currentWordObj
+          ? state.currentWordObj.word[state.currentStepIndex]
+          : null;
+
+      let highlightedOne = false;
+
+      BUBBLE_POSITIONS.forEach((pos, idx) => {
+        const btn = document.getElementById(`bubble-${idx}`);
+        const letter = state.letters[idx];
+        btn.setAttribute('aria-label', `Letter ${letter}`);
+
+        const shouldHint =
+          state.screen === 'play' &&
+          mode === 'learn' &&
+          !state.wordSolved &&
+          letter === targetLetter &&
+          !highlightedOne;
+
+        if (shouldHint) {
+          highlightedOne = true;
+          btn.classList.add('hint-active');
+          btn.innerHTML = buildDotLetterSvg(letter, '#4ade80');
+        } else {
+          btn.classList.remove('hint-active');
+          btn.innerHTML = buildDotLetterSvg(letter, '#f8fafc');
+        }
+      });
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function startBeatTheClockTimer() {
+      stopTimer();
+      state.timeLeft = 59;
+      renderTopTimer('59');
+
+      state.timerInterval = setInterval(() => {
+        state.timeLeft -= 1;
+        if (state.timeLeft <= 10 && state.timeLeft > 0) {
+          audio.playTick(state.timeLeft <= 5);
+        }
+
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          renderTopTimer('00');
+          stopTimer();
+          audio.playTimeUp();
+          audio.speakChildVoice("Time's up! Great playing!");
+          state.screen = 'gameover';
+          updateBubbleVisuals();
+          renderCenterScreen();
+        } else {
+          renderTopTimer(String(state.timeLeft).padStart(2, '0'));
+        }
+      }, 1000);
+    }
+
+    function goToCategoryScreen() {
+      stopTimer();
+      state.screen = 'category';
+      renderTopTimer('59');
+      state.letters = BUBBLE_POSITIONS.map((b) => b.defaultLetter);
+      updateBubbleVisuals();
+      renderCenterScreen();
+    }
+
+    function goToModeScreen() {
+      stopTimer();
+      state.screen = 'mode';
+      renderTopTimer('59');
+      updateBubbleVisuals();
+      renderCenterScreen();
+    }
+
+    function startGame() {
+      const mode = MODES[state.modeIndex];
+      state.screen = 'play';
+      state.wordIndex = 0;
+      state.score = 0;
+      state.wordsCompleted = 0;
+
+      if (mode.id === 'clock') {
+        startBeatTheClockTimer();
+      } else {
+        stopTimer();
+        renderTopTimer('59');
+      }
+
+      loadWord(0);
+    }
+
+    function loadWord(index) {
+      const category = CATEGORIES[state.categoryIndex];
+      const mode = MODES[state.modeIndex];
+      const wordObj = category.words[index % category.words.length];
+
+      state.wordIndex = index % category.words.length;
+      state.currentWordObj = wordObj;
+      state.wordSolved = false;
+
+      const len = wordObj.word.length;
+
+      if (mode.id === 'blank') {
+        const blanks = [];
+        if (len <= 3) {
+          blanks.push(1); // e.g., B _ T or C _ T
+        } else {
+          const firstBlank = 1 + Math.floor(Math.random() * (len - 2));
+          blanks.push(firstBlank);
+          blanks.sort((a, b) => a - b);
+        }
+
+        state.blankIndices = blanks;
+        state.revealedFlags = Array.from({ length: len }, (_, i) => !blanks.includes(i));
+        state.currentStepIndex = blanks[0];
+      } else {
+        state.blankIndices = [];
+        state.revealedFlags = Array(len).fill(false);
+        state.currentStepIndex = 0;
+      }
+
+      assignLettersForWord(wordObj.word);
+      renderCenterScreen();
+
+      if (mode.id === 'learn') {
+        audio.speakChildVoice(`Let's spell ${wordObj.word.toLowerCase()}!`);
+      }
+    }
+
+    function handleBubblePress(bubbleIdx) {
+      const btn = document.getElementById(`bubble-${bubbleIdx}`);
+      const pressedLetter = state.letters[bubbleIdx];
+
+      btn.classList.remove('bopped');
+      void btn.offsetWidth;
+      btn.classList.add('bopped');
+      setTimeout(() => btn.classList.remove('bopped'), 140);
+
+      // Outside gameplay: playful bop + speak the letter aloud
+      if (state.screen !== 'play') {
+        audio.playBop(1 + (bubbleIdx % 5) * 0.08);
+        audio.speakLetter(pressedLetter);
+        btn.classList.add('hit-correct');
+        btn.innerHTML = buildDotLetterSvg(pressedLetter, '#4ade80');
+        setTimeout(() => {
+          btn.classList.remove('hit-correct');
+          btn.innerHTML = buildDotLetterSvg(pressedLetter, '#f8fafc');
+        }, 260);
+        return;
+      }
+
+      if (state.wordSolved || !state.currentWordObj) return;
+
+      const word = state.currentWordObj.word;
+      const expectedLetter = word[state.currentStepIndex];
+
+      if (pressedLetter === expectedLetter) {
+        // RIGHT LETTER! Speak the letter out loud in a friendly child-like voice + play chime!
+        audio.playBop(1.15);
+        audio.playCorrectLetter(state.currentStepIndex);
+
+        state.revealedFlags[state.currentStepIndex] = true;
+        const nextUnrevealed = state.revealedFlags.findIndex((done) => !done);
+
+        btn.classList.add('hit-correct');
+        btn.innerHTML = buildDotLetterSvg(pressedLetter, '#4ade80');
+
+        if (nextUnrevealed === -1) {
+          // WHOLE WORD COMPLETED!
+          state.wordSolved = true;
+          state.wordsCompleted += 1;
+          state.score += word.length * 10;
+
+          audio.playWordFanfare();
+          const spokenWord = word.charAt(0) + word.slice(1).toLowerCase();
+          const cheers = [
+            'Yay, you did it!',
+            'Awesome job!',
+            'Woohoo, way to go!',
+            'You are a superstar!'
+          ];
+          const cheer = cheers[state.wordsCompleted % cheers.length];
+          audio.speakChildVoice(`${spokenWord}! ${cheer}`);
+          launchConfetti();
+          swapBubbleLetter(bubbleIdx, word);
+          setTimeout(() => {
+            btn.classList.remove('hit-correct');
+            updateBubbleVisuals();
+          }, 260);
+          renderCenterScreen();
+
+          setTimeout(() => {
+            if (state.screen === 'play') {
+              loadWord(state.wordIndex + 1);
+            }
+          }, 1850);
+        } else {
+          // Speak the right letter out loud immediately & swap the pressed bubble to a new letter!
+          audio.speakLetter(pressedLetter);
+          state.currentStepIndex = nextUnrevealed;
+          swapBubbleLetter(bubbleIdx, word);
+          setTimeout(() => {
+            btn.classList.remove('hit-correct');
+            updateBubbleVisuals();
+          }, 260);
+          renderCenterScreen();
+        }
+      } else {
+        // WRONG LETTER: shake red, then swap its letter too so positions stay dynamic!
+        audio.playWrongBoing();
+        btn.classList.remove('hit-wrong');
+        void btn.offsetWidth;
+        btn.classList.add('hit-wrong');
+        btn.innerHTML = buildDotLetterSvg(pressedLetter, '#f87171');
+        swapBubbleLetter(bubbleIdx, word);
+        setTimeout(() => {
+          btn.classList.remove('hit-wrong');
+          updateBubbleVisuals();
+        }, 360);
+      }
+    }
+
+    function renderCenterScreen() {
+      const container = document.getElementById('screenContent');
+
+      // Keep top Category & Mode tabs synced with active state
+      document.querySelectorAll('.cat-tab').forEach((tab) => {
+        tab.classList.toggle('active', Number(tab.dataset.cat) === state.categoryIndex);
+      });
+      document.querySelectorAll('.mode-tab').forEach((tab) => {
+        tab.classList.toggle('active', Number(tab.dataset.mode) === state.modeIndex);
+      });
+
+      if (state.screen === 'category') {
+        const cat = CATEGORIES[state.categoryIndex];
+        container.innerHTML = `
+          <div style="width:100%;">
+            <div class="dot-title-svg">${HI_FRIEND_SVG}</div>
+            <p class="screen-subtitle">Choose your category</p>
+          </div>
+          <div class="carousel-row">
+            <button type="button" class="nav-arrow" id="prevCatBtn" aria-label="Previous Category">&lt;</button>
+            <button type="button" class="center-card-btn" id="selectCatBtn" aria-label="Select ${cat.name}">
+              <div class="illustration-box">${cat.icon}</div>
+              <div class="option-label">${cat.name}</div>
+            </button>
+            <button type="button" class="nav-arrow" id="nextCatBtn" aria-label="Next Category">&gt;</button>
+          </div>
+        `;
+
+        document.getElementById('prevCatBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          audio.playBop(0.95);
+          state.categoryIndex = (state.categoryIndex - 1 + CATEGORIES.length) % CATEGORIES.length;
+          audio.speakChildVoice(CATEGORIES[state.categoryIndex].name);
+          renderCenterScreen();
+        });
+        document.getElementById('nextCatBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          audio.playBop(1.05);
+          state.categoryIndex = (state.categoryIndex + 1) % CATEGORIES.length;
+          audio.speakChildVoice(CATEGORIES[state.categoryIndex].name);
+          renderCenterScreen();
+        });
+        document.getElementById('selectCatBtn').addEventListener('click', () => {
+          audio.playCorrectLetter(1);
+          audio.speakChildVoice(cat.name + '! Choose your level!');
+          goToModeScreen();
+        });
+        return;
+      }
+
+      if (state.screen === 'mode') {
+        const mode = MODES[state.modeIndex];
+        const previewHtml =
+          mode.id === 'blank'
+            ? `<div style="width:88%; margin:auto 0;">${buildDotTextSvg(
+                [
+                  { char: 'B', color: '#f8fafc' },
+                  { char: '_', color: '#f8fafc' },
+                  { char: 'A', color: '#f8fafc' },
+                  { char: 'T', color: '#f8fafc' }
+                ],
+                2.5,
+                34
+              )}</div>`
+            : `<div class="illustration-box">${mode.icon}</div>`;
+
+        container.innerHTML = `
+          <div style="width:100%;">
+            <div class="dot-title-svg">${HI_FRIEND_SVG}</div>
+            <p class="screen-subtitle">Choose your level</p>
+          </div>
+          <div class="carousel-row">
+            <button type="button" class="nav-arrow" id="prevModeBtn" aria-label="Previous Level">&lt;</button>
+            <button type="button" class="center-card-btn" id="selectModeBtn" aria-label="Start ${mode.name}">
+              ${previewHtml}
+              <div class="option-label">${mode.name}</div>
+            </button>
+            <button type="button" class="nav-arrow" id="nextModeBtn" aria-label="Next Level">&gt;</button>
+          </div>
+        `;
+
+        document.getElementById('prevModeBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          audio.playBop(0.95);
+          state.modeIndex = (state.modeIndex - 1 + MODES.length) % MODES.length;
+          audio.speakChildVoice(MODES[state.modeIndex].name);
+          renderCenterScreen();
+        });
+        document.getElementById('nextModeBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          audio.playBop(1.05);
+          state.modeIndex = (state.modeIndex + 1) % MODES.length;
+          audio.speakChildVoice(MODES[state.modeIndex].name);
+          renderCenterScreen();
+        });
+        document.getElementById('selectModeBtn').addEventListener('click', () => {
+          audio.playCorrectLetter(3);
+          startGame();
+        });
+        return;
+      }
+
+      if (state.screen === 'play') {
+        const mode = MODES[state.modeIndex];
+        const wordObj = state.currentWordObj;
+        const chars = wordObj.word.split('');
+
+        // Build dot-matrix word representation matching PDF frames:
+        // - Learn & Explore: next target letter is green, already-hit letters are white, all letters turn green on solve!
+        // - Beat the Clock: letters stay white until solved (then all green)
+        // - Fill in the Blank: missing letters show as '_' until solved
+        const dotLetters = chars.map((ch, idx) => {
+          const isRevealed = state.revealedFlags[idx];
+          const isCurrentTarget = !state.wordSolved && idx === state.currentStepIndex;
+
+          if (mode.id === 'blank') {
+            if (state.blankIndices.includes(idx) && !isRevealed) {
+              return { char: '_', color: '#f8fafc' };
+            }
+            return { char: ch, color: state.wordSolved || isRevealed ? '#4ade80' : '#f8fafc' };
+          }
+
+          if (state.wordSolved) {
+            return { char: ch, color: '#4ade80' };
+          }
+
+          if (mode.id === 'learn') {
+            return { char: ch, color: isCurrentTarget ? '#4ade80' : '#f8fafc' };
+          }
+
+          // Beat the Clock
+          return { char: ch, color: isRevealed ? '#4ade80' : '#f8fafc' };
+        });
+
+        const wordSvg = buildDotTextSvg(dotLetters, 2.7, 36);
+
+        container.innerHTML = `
+          <div class="illustration-box" style="margin: auto 0; height: 54%;">
+            ${wordObj.art}
+          </div>
+          <div class="word-dot-row" aria-label="Target word ${wordObj.word}">
+            ${wordSvg}
+          </div>
+        `;
+        return;
+      }
+
+      if (state.screen === 'gameover') {
+        const doneSvg = buildDotTextSvg(
+          'GREAT JOB!'.split('').map((ch) => ({ char: ch, color: '#4ade80' })),
+          2.2,
+          31
+        );
+
+        container.innerHTML = `
+          <div style="width:100%;">
+            <div class="dot-title-svg">${doneSvg}</div>
+            <p class="screen-subtitle">Time's Up! • ${state.wordsCompleted} Words</p>
+          </div>
+          <button type="button" class="center-card-btn" id="playAgainBtn" style="margin:auto 0;">
+            <span style="background:#4ade80; color:#111827; font-weight:700; font-size:0.7rem; padding:3px 10px; border-radius:999px;">
+              Play Again ↻
+            </span>
+          </button>
+        `;
+
+        document.getElementById('playAgainBtn').addEventListener('click', () => {
+          audio.playCorrectLetter(2);
+          startGame();
+        });
+      }
+    }
+
+    // =========================================================================
+    // 8. SWIPE GESTURES & KEYBOARD CONTROLS
+    // =========================================================================
+    let touchStartX = 0;
+    const centerScreenEl = document.getElementById('centerScreen');
+    centerScreenEl.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].clientX;
+    }, { passive: true });
+
+    centerScreenEl.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) < 28) return;
+
+      if (state.screen === 'category') {
+        audio.playBop(1);
+        state.categoryIndex =
+          dx < 0
+            ? (state.categoryIndex + 1) % CATEGORIES.length
+            : (state.categoryIndex - 1 + CATEGORIES.length) % CATEGORIES.length;
+        audio.speakChildVoice(CATEGORIES[state.categoryIndex].name);
+        renderCenterScreen();
+      } else if (state.screen === 'mode') {
+        audio.playBop(1);
+        state.modeIndex =
+          dx < 0
+            ? (state.modeIndex + 1) % MODES.length
+            : (state.modeIndex - 1 + MODES.length) % MODES.length;
+        audio.speakChildVoice(MODES[state.modeIndex].name);
+        renderCenterScreen();
+      }
+    }, { passive: true });
+
+    window.addEventListener('keydown', (e) => {
+      const key = e.key.toUpperCase();
+
+      if (state.screen === 'category') {
+        if (e.key === 'ArrowLeft') {
+          state.categoryIndex = (state.categoryIndex - 1 + CATEGORIES.length) % CATEGORIES.length;
+          renderCenterScreen();
+        } else if (e.key === 'ArrowRight') {
+          state.categoryIndex = (state.categoryIndex + 1) % CATEGORIES.length;
+          renderCenterScreen();
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          goToModeScreen();
+        }
+        return;
+      }
+
+      if (state.screen === 'mode') {
+        if (e.key === 'ArrowLeft') {
+          state.modeIndex = (state.modeIndex - 1 + MODES.length) % MODES.length;
+          renderCenterScreen();
+        } else if (e.key === 'ArrowRight') {
+          state.modeIndex = (state.modeIndex + 1) % MODES.length;
+          renderCenterScreen();
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          startGame();
+        }
+        return;
+      }
+
+      if (/^[A-Z]$/.test(key)) {
+        const matchIdx = state.letters.findIndex((ch) => ch === key);
+        if (matchIdx !== -1) {
+          handleBubblePress(matchIdx);
+        }
+      }
+    });
+
+    // Top Category & Mode Tab Listeners
+    document.querySelectorAll('.cat-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const idx = Number(tab.dataset.cat);
+        state.categoryIndex = idx;
+        audio.playBop(1.0);
+        audio.speakChildVoice(CATEGORIES[idx].name);
+        if (state.screen === 'play' || state.screen === 'gameover') {
+          startGame();
+        } else {
+          renderCenterScreen();
+        }
+      });
+    });
+
+    document.querySelectorAll('.mode-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const idx = Number(tab.dataset.mode);
+        state.modeIndex = idx;
+        audio.playCorrectLetter(2);
+        audio.speakChildVoice(MODES[idx].name);
+        startGame();
+      });
+    });
+
+    // Top Bar Utility Buttons
+    document.getElementById('homeBtn').addEventListener('click', () => {
+      audio.playBop(0.95);
+      audio.speakChildVoice('Hi friend! Choose your category!');
+      goToCategoryScreen();
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', (e) => {
+      audio.enabled = !audio.enabled;
+      e.currentTarget.textContent = audio.enabled ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+      if (audio.enabled) {
+        audio.playBop(1.1);
+        audio.speakChildVoice('Voice is on!');
+      }
+    });
+
+    document.getElementById('speakWordBtn').addEventListener('click', () => {
+      if (state.screen === 'play' && state.currentWordObj) {
+        audio.speakChildVoice(state.currentWordObj.word.toLowerCase());
+      } else if (state.screen === 'category') {
+        audio.speakChildVoice('Hi friend! Choose your category: ' + CATEGORIES[state.categoryIndex].name);
+      } else if (state.screen === 'mode') {
+        audio.speakChildVoice('Choose your level: ' + MODES[state.modeIndex].name);
+      }
+    });
+
+    // =========================================================================
+    // 9. INITIALIZATION ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function () {
+      initBubbles();
+      goToCategoryScreen();
+    };
+  </script>
+</body>
+</html>
